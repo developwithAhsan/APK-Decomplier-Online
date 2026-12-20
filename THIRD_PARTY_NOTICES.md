@@ -1,0 +1,3 @@
+The build emits /runtime/licenses.txt linked from /licenses/ with the browser dependency list, attribution and license texts. Astro and esbuild are build tools. Vineflower (Apache-2.0) is delivered by @run-slicer/vf (MIT wrapper). Its JavaScript runtime is copied unchanged.
+
+src/vendor is a modified subset of androguard-js 0.1.1 from https://github.com/SQU4NCH/androguard-js. Copyright 2026 Leonardo Teodoro (SQU4NCH), MIT, see src/vendor/LICENSE. Only the DEX parser, static disassembler, pseudocode, XML and resource table modules and utilities are included. Changes cover browser buffers, bounded reads, string length handling, unsupported resource detection and loop budgets.

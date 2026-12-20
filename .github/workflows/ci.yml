@@ -1,0 +1,20 @@
+name: Browser checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci && npm run build
+      - run: python -m pip install playwright && python -m playwright install chromium
+      - run: |
+          python tests/serve.py &
+          export BASE=http://127.0.0.1:8171
+          export CHROME=$(python -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')
+          python tests/browser.py
