@@ -1,0 +1,21 @@
+---
+import Layout from "../../Layout.astro";
+import { articles } from "../../docs";
+---
+
+<Layout
+  title="Android package guides"
+  desc="Hands-on guides to inspecting Android applications in a browser."
+>
+  <article>
+    <h1>Android package guides</h1>
+    {articles.map((a) => (
+      <section>
+        <h2>
+          <a href={"/blog/" + a.slug + "/"}>{a.title}</a>
+        </h2>
+        <p>{a.desc}</p>
+      </section>
+    ))}
+  </article>
+</Layout>

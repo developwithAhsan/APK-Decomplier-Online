@@ -1,0 +1,92 @@
+---
+import Layout from "../Layout.astro";
+import { tools } from "../catalog";
+const title = "Free Online APK Decompiler and Android Tools",
+  desc =
+    "Explore, decompile, extract, and analyze supported Android application packages directly in your browser.";
+const icons = [
+  "M9 6L3 12l6 6m6-12 6 6-6 6M14 4l-4 16",
+  "M3 7h7l2 2h9v11H3zM12 3v12m-3-3 3 3 3-3",
+  "M4 19h16M6 15v-5m6 5V4m6 11V8",
+  "M4 4h16v16H4zM8 9h8m-8 5h5",
+  "M12 3 4 6v6q0 5 8 9 8-4 8-9V6zM8 12l3 3 5-6",
+];
+---
+
+<Layout {title} {desc}>
+  <div class="hero">
+    <span class="badge">
+      ● &nbsp; Local processing &nbsp; · &nbsp; No file uploads
+    </span>
+    <h1>
+      Free Online APK Decompiler
+      <br /> and Android Tools
+    </h1>
+    <p>{desc}</p>
+    <input
+      id="search"
+      type="search"
+      placeholder="Search tools by name, format or task…"
+      aria-label="Search tools"
+    />
+  </div>
+  <p hidden id="empty">
+    No matches. Try “manifest” or “assets”.
+  </p>
+  {[
+    "Featured tools",
+    "Decompiler tools",
+    "Extractor tools",
+    "Advanced APK tools",
+  ].map((name, i) => (
+    <section class="category" id={i ? "g" + (i - 1) : "featured"}>
+      <h2>{name}</h2>
+      <div class="grid">
+        {(i
+          ? tools.filter((t) => t.group === i - 1)
+          : [0, 9, 1, 10, 22, 26, 29].map((n) => tools[n])
+        ).map((t) => (
+          <a class="card" href={"/" + t.id + "/"}>
+            <div class="top">
+              <svg
+                width="23"
+                height="23"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d={
+                    icons[t.group === 2 ? 2 + (tools.indexOf(t) % 3) : t.group]
+                  }
+                />
+              </svg>
+              <small>{t.offline ? "Unavailable" : t.format}</small>
+            </div>
+            <strong>
+              {t.title} <span>→</span>
+            </strong>
+            <div>{t.desc}</div>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+  <article>
+    <h2>Start with the file you have</h2>
+    <p>
+      Use extraction for exact file bytes. Choose decompilation to add
+      approximate DEX listings or reconstructed JVM code. Android bundles and
+      split containers keep their internal paths so you can trace a file to its
+      module.
+    </p>
+    <p>
+      Files stay in your browser. Start with the directory on a phone or
+      Chromebook and download only the folders you need. See the{" "}
+      <a href="/faq/">FAQ</a> for memory limits.
+    </p>
+  </article>
+</Layout>

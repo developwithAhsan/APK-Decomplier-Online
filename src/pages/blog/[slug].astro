@@ -1,0 +1,19 @@
+---
+import Layout from "../../Layout.astro";
+import { articles } from "../../docs";
+export function getStaticPaths() {
+  return articles.map((a) => ({ params: { slug: a.slug }, props: a }));
+}
+const { title, desc, body } = Astro.props;
+---
+
+<Layout {title} {desc}>
+  <article>
+    <a href="/blog/">All guides</a>
+    <h1>{title}</h1>
+    {body.map((s) => (
+      <p>{s}</p>
+    ))}
+    <a href="/apk-size-analyzer/">Open Size Analyzer →</a>
+  </article>
+</Layout>

@@ -1,2 +1,5 @@
-import {defineConfig} from 'astro/config'
-export default defineConfig({build:{inlineStylesheets:'never'},trailingSlash:'always'})
+import { defineConfig } from "astro/config";
+export default defineConfig({
+  build: { inlineStylesheets: "never" },
+  trailingSlash: "always",
+});

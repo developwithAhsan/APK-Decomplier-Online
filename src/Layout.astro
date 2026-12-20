@@ -1,0 +1,89 @@
+---
+import { site, groups } from "./catalog";
+import "./style.css";
+const { title, desc, offline } = Astro.props;
+const url = site + Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title} | APK Decompiler Online</title>
+    <meta name="description" content={desc} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={url} />
+    <meta property="og:type" content="website" />
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/favicon.svg" />
+    {offline && <meta name="robots" content="noindex" />}
+    <script is:inline src="/theme.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/">
+          <img src="/favicon.svg" width="35" height="35" alt="" />
+          APK Decompiler Online
+        </a>
+        <button id="menu" aria-label="Toggle navigation">
+          ☰
+        </button>
+        <nav>
+          <a href="/">All Tools</a>
+          {groups.map((n, i) => (
+            <a href={"/#g" + i}>{n}</a>
+          ))}
+          <a href="/about/">About</a>
+          <a href="/contact/">Contact</a>
+        </nav>
+        <button id="theme" aria-label="Toggle theme">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          >
+            <path d="M17 13A8 8 0 0 1 7 3a8 8 0 1 0 10 10Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <slot />
+    </main>
+    <footer>
+      <div class="wrap">
+        <nav>
+          {[
+            "All Tools",
+            "About",
+            "Contact",
+            "Privacy Policy",
+            "Terms of Service",
+            "Disclaimer",
+            "DMCA",
+            "Responsible Use",
+            "Licenses",
+            "FAQ",
+            "Blog",
+          ].map((t, i) => (
+            <a
+              href={i ? "/" + t.toLowerCase().replaceAll(" ", "-") + "/" : "/"}
+            >
+              {t}
+            </a>
+          ))}
+        </nav>
+        <p>
+          © {new Date().getFullYear()} APK Decompiler Online. Developed by
+          Ahsan.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

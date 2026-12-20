@@ -1,0 +1,114 @@
+---
+const { id, format, group, limit } = Astro.props;
+const accept =
+  format === "8 formats"
+    ? ".apk,.aab,.xapk,.apks,.apkm,.dex,.jar,.aar"
+    : "." + format.toLowerCase();
+---
+
+<section class="panel" id="studio" data-tool={id}>
+  {group === 0 && (
+    <p>
+      DEX output is approximate pseudo-Java and partial Smali. JVM classes use
+      Vineflower. Obfuscation and unsupported instructions can affect results.
+    </p>
+  )}
+  {group === 1 && format !== "DEX" && (
+    <label>
+      <input id="recursive" type="checkbox" /> Also open embedded APK, JAR and
+      AAR files
+    </label>
+  )}
+  {id === "apk-signer" && (
+    <>
+      <p>{limit} A different certificate can prevent updates.</p>
+      <details>
+        <summary>
+          Optional RSA credentials • leave empty for a temporary test key
+        </summary>
+        <label>
+          PKCS#8 DER key <input id="key" type="file" />
+        </label>
+        <label>
+          X.509 DER certificate <input id="cert" type="file" />
+        </label>
+      </details>
+    </>
+  )}
+  <div id="drop">
+    <svg
+      width="40"
+      height="40"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      stroke-width="1.6"
+      fill="none"
+    >
+      <path d="M12 16V3m-6 6 6-6 6 6M4 15v6h16v-6" />
+    </svg>
+    <label class="primary">
+      Choose file
+      <input type="file" id="file" accept={accept} />
+    </label>
+    or drop a file here
+    <small>
+      {accept.replaceAll(",", " · ")} • 1 GiB input maximum
+      {format === "DEX" ? " • 32 MiB parser limit" : ""}
+    </small>
+  </div>
+  <div class="bar">
+    <span role="status" id="status">
+      Ready for a local file
+    </span>
+    <button hidden id="cancel">
+      Cancel / clear
+    </button>
+  </div>
+  <section hidden id="results">
+    <h2 id="subtitle"></h2>
+    <p id="warnings"></p>
+    <div class="bar">
+      <button id="original">Original file</button>
+      <button id="report">Download report</button>
+      <input hidden id="compare" placeholder="Paste checksum to compare" />
+    </div>
+    <div id="explorer">
+      <div class="bar">
+        <button id="all" class="primary">
+          Download all ZIP
+        </button>
+        <button id="selected"></button>
+        <button id="disk" hidden>
+          Save ZIP to disk
+        </button>
+        <button id="directory" hidden>
+          Save to empty folder
+        </button>
+      </div>
+      <div class="bar">
+        <input
+          type="search"
+          id="query"
+          aria-label="Find entries"
+          placeholder="Find files or folders"
+        />
+        <input id="filter" placeholder="Extension" aria-label="Extension" />
+        <select id="sort" aria-label="Sort">
+          <option value="name">Name</option>
+          <option value="size">Largest</option>
+        </select>
+        <button id="expand">Expand all</button>
+        <button id="collapse">Collapse all</button>
+      </div>
+      <div id="crumb" class="bar"></div>
+      <div id="tree"></div>
+    </div>
+    <div class="bar">
+      <strong id="title"></strong>
+      <button id="copy">Copy preview</button>
+      <button id="back">Report</button>
+    </div>
+    <div id="preview"></div>
+  </section>
+</section>
+<script is:inline type="module" src="/runtime/ui.js"></script>

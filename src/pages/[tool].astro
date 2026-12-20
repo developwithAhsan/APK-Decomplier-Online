@@ -1,0 +1,139 @@
+---
+import Layout from "../Layout.astro";
+import Studio from "../Studio.astro";
+import { tools, groups, email } from "../catalog";
+import { docs } from "../docs";
+export function getStaticPaths() {
+  return [
+    ...tools.map((t) => ({ params: { tool: t.id }, props: t })),
+    ...Object.keys(docs).map((page) => ({
+      params: { tool: page },
+      props: { page, title: docs[page][0], desc: docs[page][1] },
+    })),
+  ];
+}
+const { id, title, desc, group, format, offline, q, answer, limit, page } =
+  Astro.props;
+---
+
+<Layout {title} {desc} {offline}>
+  {page ? (
+    <article>
+      <a href="/">← All tools</a>
+      <h1>{title}</h1>
+      <p>{desc}</p>
+      {docs[page].slice(2).map((s) => (
+        <section>
+          <h2>{s.split("|")[0]}</h2>
+          <p>{s.split("|")[1]}</p>
+        </section>
+      ))}
+      {page === "licenses" && (
+        <a href="/runtime/licenses.txt">Full license texts and attributions</a>
+      )}
+      <p>
+        Contact Ahsan at <a href={"mailto:" + email}>{email}</a>
+      </p>
+    </article>
+  ) : (
+    <>
+      <div class="crumb">
+        <a href="/">All tools</a> / <a href={"/#g" + group}>{groups[group]}</a>{" "}
+        / {title}
+      </div>
+      <h1>{title}</h1>
+      <p>{desc}</p>
+      {offline ? (
+        <div class="panel">Unavailable in this browser edition.</div>
+      ) : (
+        <Studio {...Astro.props} />
+      )}
+      <article>
+        <h2>{q}</h2>
+        <p>{answer}</p>
+        {!offline && (
+          <>
+            <h2>How to use {title}</h2>
+            <ol>
+              <li>
+                Choose an authorized{" "}
+                {format === "8 formats" ? "package" : format + " file"} from
+                local storage. Processing begins on selection.
+              </li>
+              <li>
+                {group === 0
+                  ? "Expand Analysis for decoded outputs and Original for the input entries. Read warnings before relying on a listing."
+                  : group === 1
+                    ? "Open a folder by name. Select entries with the checkboxes or use ZIP beside a folder."
+                    : "Read the processing report and check these limits before using the result."}
+              </li>
+              <li>
+                Save the report or available files before clearing the session.
+              </li>
+            </ol>
+          </>
+        )}
+        <h2>Technical limits</h2>
+        <p>{limit}</p>
+        {group === 0 && (
+          <>
+            <h2>What can decompilation recover?</h2>
+            <p>
+              Android DEX stores register-based instructions. Smali represents
+              those operations as text. The listing here includes byte offsets
+              and omits some assembly directives. Pseudo-Java approximates the
+              operations. Neither restores lost comments, original local names
+              or Gradle files.
+            </p>
+            <p>
+              Binary XML stores names and typed values in chunks. When
+              supported, the decoder writes readable XML beside the untouched
+              archive entries. For exact bytes, use extraction.
+            </p>
+          </>
+        )}
+        {group === 1 && (
+          <>
+            <h2>What happens to the original bytes?</h2>
+            <p>
+              ZIP entries are decompressed only as needed and checked against
+              their stored CRC on read. A folder ZIP keeps the paths but has new
+              archive headers. DEX tables are exported as reports. No source
+              reconstruction runs in extraction mode.
+            </p>
+          </>
+        )}
+        <h2>Frequently asked questions</h2>
+        <details>
+          <summary>Will a large file work on a phone?</summary>
+          <p>
+            1 GiB is the input ceiling. Preview files up to 16 MiB. When memory
+            is limited, choose a small folder or try a desktop with direct disk
+            access.
+          </p>
+        </details>
+        <details>
+          <summary>Where is my file processed?</summary>
+          <p>
+            Active tools use a worker on this device. No installation is needed.
+            Clear the session to release results.
+          </p>
+        </details>
+        <h2>Related tools</h2>
+        <nav>
+          {tools
+            .filter(
+              (t) =>
+                !t.offline &&
+                t.id !== id &&
+                (t.format === format || t.group === group),
+            )
+            .slice(0, 5)
+            .map((t) => (
+              <a href={"/" + t.id + "/"}>{t.title}</a>
+            ))}
+        </nav>
+      </article>
+    </>
+  )}
+</Layout>
