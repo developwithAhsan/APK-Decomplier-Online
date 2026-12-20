@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://apk-decomplier-online.pages.dev/sitemap.xml
