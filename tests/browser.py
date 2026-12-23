@@ -52,6 +52,17 @@ with sync_playwright() as w:
     for n in inp.namelist():assert hashlib.sha256(inp.read(n)).digest()==hashlib.sha256(result.read(n)).digest()
    else: assert b'answer' in result.read('Analysis/methods.json')
    if slug=='apk-extractor':
+    assert p.locator('.folder-icon').count() > 0
+    p.click('#expand')
+    assert p.locator('.file-icon').count() > 0
+    p.click('#collapse')
+    p.locator('.filename').filter(has_text='assets').first.click()
+    assert not p.locator('#crumb button[aria-label="Back"]').is_disabled()
+    assert p.locator('#crumb button[aria-label="Forward"]').is_disabled()
+    p.locator('#crumb button[aria-label="Back"]').click()
+    assert p.locator('#crumb button[aria-label="Forward"]').is_enabled()
+    p.locator('#crumb button[aria-label="Forward"]').click()
+    p.locator('#crumb button[aria-label="Back"]').click()
     assert download('#original')==apk
     p.fill('#query','猫')
     p.locator('.filename').last.click()

@@ -1,9 +1,26 @@
 const $ = (id) => document.getElementById(id) as any;
 const btn = (title, fn) => {
   let b = document.createElement("button");
+  b.type = "button";
   b.textContent = title;
   b.onclick = fn;
   return b;
+};
+const icon = (name: string) => {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "20");
+  svg.setAttribute("height", "20");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("entry-icon", name + "-icon");
+  const shapes: Record<string, string> = {
+    folder:
+      '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 4 17.5v-8A2 2 0 0 0 3 7.5Z" fill="#F5C542" stroke="#B7791F" stroke-width="1.2"/><path d="M3.8 10h16.8l-1.5 7.2a1.6 1.6 0 0 1-1.6 1.3H5.6a1.6 1.6 0 0 1-1.6-1.8L3.8 10Z" fill="#FFD86B" stroke="#B7791F" stroke-width="1"/>',
+    file:
+      '<path d="M6 2.8h7l5 5v13.4H6a1.5 1.5 0 0 1-1.5-1.5V4.3A1.5 1.5 0 0 1 6 2.8Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.4"/><path d="M13 2.8v5h5M8 12h7M8 15.5h7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+  };
+  svg.innerHTML = shapes[name] || shapes.file;
+  return svg;
 };
 const fmt = (n) =>
   n < 1024
@@ -19,6 +36,8 @@ let worker,
   selected = new Set<string>(),
   open = new Set<string>(),
   folder = "",
+  historyPaths = [""],
+  historyIndex = 0,
   limit = 150,
   url,
   watch,
@@ -49,7 +68,11 @@ function reset() {
   selected.clear();
   open.clear();
   folder = "";
+  historyPaths = [""];
+  historyIndex = 0;
   busy = false;
+  $("progress").hidden = true;
+  $("file-info").hidden = true;
   $("results").hidden = true;
   $("file").value = "";
   $("cancel").hidden = true;
@@ -66,6 +89,9 @@ function save(blob, name) {
 function request(data) {
   if (busy) return status("An operation is running. Wait or cancel.");
   busy = true;
+  const progress = $("progress");
+  progress.hidden = false;
+  progress.removeAttribute("value");
   worker.postMessage(data);
   timer();
 }
@@ -143,28 +169,47 @@ async function preview(blob, name) {
     showText(lines.join("\n"));
   }
 }
+function navigate(path: string, remember = true) {
+  if (remember && historyPaths[historyIndex] !== path) {
+    historyPaths = historyPaths.slice(0, historyIndex + 1);
+    historyPaths.push(path);
+    historyIndex = historyPaths.length - 1;
+  }
+  folder = path;
+  render();
+}
+function travel(delta: number) {
+  const next = historyIndex + delta;
+  if (next < 0 || next >= historyPaths.length) return;
+  historyIndex = next;
+  folder = historyPaths[historyIndex];
+  render();
+}
 function render() {
   const tree = $("tree"),
     crumb = $("crumb"),
     q = $("query").value.toLowerCase(),
     ext = $("filter").value.toLowerCase().replace(/^\./, "");
   tree.replaceChildren();
-  crumb.replaceChildren(
-    btn("Root", () => {
-      folder = "";
-      render();
-    }),
-  );
+  const back = btn("←", () => travel(-1));
+  back.className = "history-button";
+  back.title = "Back";
+  back.setAttribute("aria-label", "Back");
+  back.disabled = historyIndex <= 0;
+  const forward = btn("→", () => travel(1));
+  forward.className = "history-button";
+  forward.title = "Forward";
+  forward.setAttribute("aria-label", "Forward");
+  forward.disabled = historyIndex >= historyPaths.length - 1;
+  crumb.replaceChildren(back, forward);
+  const root = btn("Root", () => navigate(""));
+  root.className = "crumb-root";
+  crumb.append(root);
   let prefix = "";
   for (let s of folder.split("/").filter(Boolean)) {
     prefix += s + "/";
     const path = prefix;
-    crumb.append(
-      btn("› " + s, () => {
-        folder = path;
-        render();
-      }),
-    );
+    crumb.append(btn("› " + s, () => navigate(path)));
   }
   const groups = new Map(),
     rows = [];
@@ -195,7 +240,7 @@ function render() {
     const row = document.createElement("div"),
       box = document.createElement("input"),
       name = path.split("/").at(dir ? -2 : -1);
-    row.className = "row";
+    row.className = dir ? "row is-folder" : "row is-file";
     row.style.paddingLeft =
       Math.min(
         60,
@@ -203,8 +248,8 @@ function render() {
       ) + "px";
     box.type = "checkbox";
     box.setAttribute("aria-label", "Select " + path);
-    let group = dir ? groups.get(path) : [{ path }];
-    box.checked = group.every((x) => selected.has(x.path));
+    let group = dir ? items.filter((x) => x.path.startsWith(path)) : [{ path }];
+    box.checked = group.length > 0 && group.every((x) => selected.has(x.path));
     box.indeterminate = !box.checked && group.some((x) => selected.has(x.path));
     box.onchange = () => {
       for (let x of group)
@@ -212,27 +257,32 @@ function render() {
       render();
     };
     row.append(box);
-    if (dir)
-      row.append(
-        btn(open.has(path) ? "−" : "+", () => {
-          open.has(path) ? open.delete(path) : open.add(path);
-          render();
-        }),
-      );
-    let b = btn(name, () => {
-      if (dir) {
-        folder = path;
+    if (dir) {
+      const toggle = btn(open.has(path) ? "▾" : "▸", () => {
+        open.has(path) ? open.delete(path) : open.add(path);
         render();
-      } else request({ action: "get", path, preview: true });
+      });
+      toggle.className = "tree-toggle";
+      toggle.title = open.has(path) ? "Collapse folder" : "Expand folder";
+      toggle.setAttribute("aria-label", toggle.title + " " + name);
+      row.append(toggle);
+    } else {
+      const spacer = document.createElement("span");
+      spacer.className = "tree-spacer";
+      row.append(spacer);
+    }
+    row.append(icon(dir ? "folder" : "file"));
+    let b = btn(name, () => {
+      if (dir) navigate(path);
+      else request({ action: "get", path, preview: true });
     });
     b.className = "filename";
     b.title = path;
     row.append(b);
-    if (!dir) {
-      let small = document.createElement("small");
-      small.textContent = fmt(size);
-      row.append(small);
-    }
+    let small = document.createElement("small");
+    small.className = "entry-meta";
+    small.textContent = dir ? group.length + " files" : fmt(size);
+    row.append(small);
     row.append(
       btn(dir ? "ZIP" : "↓", () =>
         dir
@@ -260,6 +310,9 @@ function run(f) {
   reset();
   file = f;
   if (!f) return;
+  $("file-info").hidden = false;
+  $("file-info").textContent =
+    f.name + " • " + fmt(f.size) + " • ready for local processing";
   if (!window.Worker || !crypto.subtle || !window.TransformStream)
     return status("Use a recent browser over HTTPS with workers and streams.");
   if (f.size > 1073741824) return status("File exceeds 1 GiB");
@@ -273,6 +326,8 @@ function run(f) {
   worker = new Worker("/runtime/engine.js", { type: "module" });
   $("cancel").hidden = false;
   status("Opening " + f.name + " • " + fmt(f.size));
+  $("progress").hidden = false;
+  $("progress").removeAttribute("value");
   worker.onerror = (e) => {
     reset();
     status("Worker failed. " + e.message);
@@ -280,10 +335,22 @@ function run(f) {
   worker.onmessage = ({ data: d }) => {
     if (d.message) {
       timer();
-      return status(d.message);
+      const progressMessage = d.message;
+      const bar = $("progress") as HTMLProgressElement;
+      const match = progressMessage.match(/•\s*([\d,]+)\s*\/\s*([\d,]+)\s*bytes/i);
+      if (match) {
+        const current = Number(match[1].replaceAll(",", ""));
+        const total = Number(match[2].replaceAll(",", ""));
+        if (total > 0) {
+          bar.max = 100;
+          bar.value = Math.min(100, (current / total) * 100);
+        } else bar.removeAttribute("value");
+      } else bar.removeAttribute("value");
+      return status(progressMessage);
     }
     clearTimeout(watch);
     busy = false;
+    $("progress").hidden = true;
     if (d.error) {
       if ($("results").hidden) reset();
       return status("Error • " + d.error);
@@ -291,9 +358,18 @@ function run(f) {
     if (d.list) {
       items = d.list;
       report = d.report;
+      historyPaths = [""];
+      historyIndex = 0;
+      folder = "";
       $("results").hidden = false;
       $("explorer").hidden = !items.length;
       $("subtitle").textContent = f.name + " • " + items.length + " outputs";
+      $("explorer-hint").textContent =
+        "Browse folders, preview individual files, or export selected items. " +
+        items.length + " outputs are ready.";
+      $("file-info").hidden = false;
+      $("file-info").textContent =
+        f.name + " • " + fmt(f.size) + " • processed locally on this device";
       $("warnings").textContent = report.warnings.join("\n");
       $("query").value = $("filter").value = "";
       limit = 150;
@@ -322,9 +398,16 @@ function run(f) {
   request({ file: f, tool, recurse: $("recursive")?.checked, credentials });
 }
 $("file").onchange = (e) => run(e.target.files[0]);
-$("drop").ondragover = (e) => e.preventDefault();
+$("drop").ondragover = (e) => {
+  e.preventDefault();
+  $("drop").classList.add("dragging");
+};
+$("drop").ondragleave = (e) => {
+  if (!$("drop").contains(e.relatedTarget)) $("drop").classList.remove("dragging");
+};
 $("drop").ondrop = (e) => {
   e.preventDefault();
+  $("drop").classList.remove("dragging");
   run(e.dataTransfer.files[0]);
 };
 $("cancel").onclick = reset;
@@ -351,6 +434,8 @@ $("expand").onclick = () => {
 };
 $("collapse").onclick = () => {
   open.clear();
+  historyPaths = [""];
+  historyIndex = 0;
   folder = "";
   $("query").value = $("filter").value = "";
   render();

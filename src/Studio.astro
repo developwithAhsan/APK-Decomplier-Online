@@ -6,7 +6,7 @@ const accept =
     : "." + format.toLowerCase();
 ---
 
-<section class="panel" id="studio" data-tool={id}>
+<section class="panel tool-studio" id="studio" data-tool={id}>
   {group === 0 && (
     <p>
       DEX output is approximate pseudo-Java and partial Smali. JVM classes use
@@ -35,7 +35,8 @@ const accept =
       </details>
     </>
   )}
-  <div id="drop">
+  <div id="file-info" class="file-info" hidden></div>
+  <div id="drop" tabindex="0" role="group" aria-label="Choose a local file or drop it here">
     <svg
       width="40"
       height="40"
@@ -47,22 +48,22 @@ const accept =
       <path d="M12 16V3m-6 6 6-6 6 6M4 15v6h16v-6" />
     </svg>
     <label class="primary">
-      Choose file
+      Choose a file
       <input type="file" id="file" accept={accept} />
     </label>
-    or drop a file here
+    <strong>Drop your file here</strong>
+    <span>or choose a file from this device</span>
     <small>
       {accept.replaceAll(",", " · ")} • 1 GiB input maximum
       {format === "DEX" ? " • 32 MiB parser limit" : ""}
     </small>
   </div>
-  <div class="bar">
-    <span role="status" id="status">
-      Ready for a local file
-    </span>
-    <button hidden id="cancel">
-      Cancel / clear
-    </button>
+  <div class="processing-status">
+    <div class="status-line">
+      <span role="status" id="status">Ready for a local file</span>
+      <button hidden id="cancel">Cancel / clear</button>
+    </div>
+    <progress id="progress" max="100" hidden aria-label="Processing progress"></progress>
   </div>
   <section hidden id="results">
     <h2 id="subtitle"></h2>
@@ -73,7 +74,13 @@ const accept =
       <input hidden id="compare" placeholder="Paste checksum to compare" />
     </div>
     <div id="explorer">
-      <div class="bar">
+      <div class="explorer-heading">
+        <div>
+          <h2>Files and folders</h2>
+          <p id="explorer-hint">Your results will appear here after processing.</p>
+        </div>
+      </div>
+      <div class="bar explorer-toolbar">
         <button id="all" class="primary">
           Download all ZIP
         </button>
@@ -85,7 +92,7 @@ const accept =
           Save to empty folder
         </button>
       </div>
-      <div class="bar">
+      <div class="bar explorer-filters">
         <input
           type="search"
           id="query"
@@ -100,7 +107,7 @@ const accept =
         <button id="expand">Expand all</button>
         <button id="collapse">Collapse all</button>
       </div>
-      <div id="crumb" class="bar"></div>
+      <nav id="crumb" class="bar breadcrumbs" aria-label="Folder navigation"></nav>
       <div id="tree"></div>
     </div>
     <div class="bar">
